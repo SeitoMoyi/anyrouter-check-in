@@ -81,7 +81,8 @@
 **字段说明**：
 
 - `email` + `password`：推荐的浏览器登录方式，登录成功后会自动获取 cookies 与用户标识
-- `cookies`：兼容旧版的 session cookies 登录方式
+- `access_token`：新版 new-api（如 2026-11 升级后的 AnyRouter）的个人访问令牌，推荐。设置后无需 `cookies` / `api_user`
+- `cookies`：兼容旧版的 session cookies 登录方式（新版 new-api 已不再接受 session cookie，会返回 401）
 - `api_user`：session cookies 登录时用于请求头的 new-api-user 参数；邮箱密码登录可省略
 - `provider` (可选)：指定使用的服务商，默认为 `anyrouter`
 - `name` (可选)：自定义账号显示名称，用于通知和日志中标识账号
@@ -91,6 +92,12 @@
 - 如果未提供 `provider` 字段，默认使用 `anyrouter`（向后兼容）
 - 如果未提供 `name` 字段，会使用 `Account 1`、`Account 2` 等默认名称
 - `anyrouter` 与 `agentrouter` 配置已内置，无需填写
+
+如果站点已升级到新版 new-api（AnyRouter 于 2026-11-29 升级），请改用个人访问令牌：
+
+1. 登录后进入「Security & Access / 安全与访问」→「Access tokens」→「Create access token」
+2. 权限至少勾选 Profile「View」、Wallet「View」与「Edit」，选择有效期后创建（需通过一次关联账号验证）
+3. 复制只显示一次的令牌，配置为 `{"name": "AnyRouter", "provider": "anyrouter", "access_token": "nap_xxx"}`
 
 如果使用 session cookies 登录，接下来获取 cookies 与 api_user 的值。
 
@@ -259,7 +266,7 @@
 
 - `anyrouter`：
   - `bypass_method: "waf_cookies"`（需要先获取 WAF cookies，然后执行签到）
-  - `sign_in_path: "/api/user/sign_in"`
+  - `sign_in_path: "/api/user/checkin"`
 - `agentrouter`：
   - `bypass_method: "waf_cookies"`（需要获取 `acw_tc`）
   - `sign_in_path: null`（查询用户信息时自动签到）
