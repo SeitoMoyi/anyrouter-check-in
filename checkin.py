@@ -366,7 +366,11 @@ async def check_in_account(account: AccountConfig, account_index: int, app_confi
 	all_cookies = None
 	resolved_api_user: str | None = None
 	auth_method = None
-	if account.has_login_credentials():
+	if account.has_access_token():
+		# 新版 new-api 仪表盘接口只认 Authorization: Bearer，session cookie 已不再生效
+		all_cookies = await prepare_cookies(account_name, provider_config, {})
+		auth_method = 'access token'
+	elif account.has_login_credentials():
 		print(f'[INFO] {account_name}: Attempting email/password login (priority)...')
 		assert account.email is not None and account.password is not None
 		login_result = await login_with_credentials(
@@ -391,7 +395,7 @@ async def check_in_account(account: AccountConfig, account_index: int, app_confi
 		all_cookies = await prepare_cookies(account_name, provider_config, user_cookies)
 		auth_method = 'session cookies'
 
-	if not all_cookies:
+	if all_cookies is None:
 		return False, None, None
 
 	print(f'[AUTH] {account_name}: Using auth method -> {auth_method}')
@@ -443,6 +447,9 @@ def run_check_in_requests(
 				'Sec-Fetch-Mode': 'cors',
 				'Sec-Fetch-Site': 'same-origin',
 			}
+
+			if account.access_token:
+				headers['Authorization'] = f'Bearer {account.access_token}'
 
 			api_user = api_user_override or account.api_user
 			if api_user:
